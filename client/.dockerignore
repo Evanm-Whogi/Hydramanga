@@ -4,8 +4,7 @@ out
 .git
 .gitignore
 Dockerfile
-docker-compose.yml
+.dockerignore
+.env
+.env.*
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-store

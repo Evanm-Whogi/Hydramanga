@@ -1,41 +1,36 @@
-# Multi-stage build for Next.js client
-# 1) Install dependencies and build
-FROM node:20-bookworm AS deps
-WORKDIR /app
-COPY package.json package-lock.json* pnpm-lock.yaml* yarn.lock* ./
-RUN npm ci
+# syntax=docker/dockerfile:1
+ARG NODE_VERSION=22
 
-FROM node:20-bookworm AS builder
+# ── Build ─────────────────────────────────────────────────────────────────
+FROM node:${NODE_VERSION}-bookworm-slim AS build
 WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
-# Accept build arg for backend URL (baked into next.config at build time)
-ARG BACKEND_INTERNAL_URL=http://localhost:4000
-ENV BACKEND_INTERNAL_URL=${BACKEND_INTERNAL_URL}
 ENV NEXT_TELEMETRY_DISABLED=1
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci
+COPY . .
+# NEXT_PUBLIC_* values, redirects and rewrites are baked in at build time, so they
+# come in as build args (docker-compose.yml fills them from .env).
+ARG BACKEND_INTERNAL_URL=http://server:4000
+ARG NEXT_PUBLIC_URL
+ARG NEXT_PUBLIC_NAME
+ARG NEXT_PUBLIC_DESC
+ARG NEXT_PUBLIC_SLOGAN
+ARG NEXT_PUBLIC_VERSION
+ARG NEXT_PUBLIC_DISCORD
+ARG NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+ARG NEXT_PUBLIC_BLOCK_DEVTOOLS
 RUN npm run build
 
-# 2) Production image with minimal footprint
-FROM node:20-bookworm AS runner
+# ── Runtime: Next.js standalone server, non-root ──────────────────────────
+FROM node:${NODE_VERSION}-bookworm-slim AS runtime
 WORKDIR /app
-ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED=1
-
-# Next.js requires a non-root user when running standalone
-RUN addgroup --system nextjs && adduser --system --ingroup nextjs nextjs
-
-# Copy build artifacts as root, then fix ownership and writable cache dir
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/node_modules ./node_modules
-
-# Ensure .next cache (including images) is writable by runtime user
-RUN mkdir -p /app/.next/cache/images && \
-	chown -R nextjs:nextjs /app/.next /app/public /app/node_modules /app/package.json
-
-# Drop privileges
-USER nextjs
-
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+COPY --from=build --chown=node:node /app/public ./public
+COPY --from=build --chown=node:node /app/.next/standalone ./
+COPY --from=build --chown=node:node /app/.next/static ./.next/static
+USER node
 EXPOSE 3000
-CMD ["npm", "run", "start"]
+CMD ["node", "server.js"]

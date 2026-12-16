@@ -1,0 +1,6 @@
+# gluetun control-server access for the scraper VPN. Only reachable on the internal
+# Docker network. The worker reads the exit IP and restarts the tunnel to rotate it.
+[[roles]]
+name = "worker"
+routes = ["GET /v1/publicip/ip", "GET /v1/vpn/status", "PUT /v1/vpn/status"]
+auth = "none"

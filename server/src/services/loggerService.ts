@@ -46,7 +46,7 @@ const logger = winston.createLogger({
     ]
 });
 
-// Docker: JSON to stdout for Alloy/Loki (non-access). Access logs push directly to Loki.
+// Docker: JSON to stdout for Alloy/Loki (non-access). Access logs push directly to Loki when LOKI_URL is set.
 // Local/dev: colorized human-readable console.
 if (process.env.DOCKER === 'true') {
     logger.add(new winston.transports.Console({
@@ -58,7 +58,8 @@ if (process.env.DOCKER === 'true') {
         )
     }));
 
-    const lokiUrl = (process.env.LOKI_URL || 'http://loki:3100').trim();
+    // Set LOKI_URL (e.g. http://loki:3100) when the monitoring stack is running.
+    const lokiUrl = (process.env.LOKI_URL || '').trim();
     if (lokiUrl && process.env.LOKI_ACCESS_LOGS !== 'false') {
         logger.add(new LokiAccessTransport({
             host: lokiUrl,

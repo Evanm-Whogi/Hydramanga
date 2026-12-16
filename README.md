@@ -16,7 +16,8 @@
   <a href="#overview">Overview</a> ·
   <a href="#features">Features</a> ·
   <a href="#architecture">Architecture</a> ·
-  <a href="#tech-stack">Tech stack</a>
+  <a href="#tech-stack">Tech stack</a> ·
+  <a href="docs/DEPLOYMENT.md">Deploying</a>
 </p>
 
 ---
@@ -45,18 +46,18 @@ A short demo exploring the app.
 <br />
 
 <p align="center">
-  <img src="docs/assets/manga-discover.jpg" alt="Discover catalog with filters" width="48%" />
+  <img src="docs/assets/manga-discover.jpg" alt="Discover catalog with filters" width="900" />
   &nbsp;
-  <img src="docs/assets/manga-lists.jpg" alt="Bookmarks and reading library" width="48%" />
+  <img src="docs/assets/manga-lists.jpg" alt="Bookmarks and reading library" width="900" />
 </p>
 <p align="center"><sub>Discover catalog · Bookmarks and reading library</sub></p>
 
 <br />
 
 <p align="center">
-  <img src="docs/assets/manga-read.png" alt="In-browser manga reader" width="48%" />
+  <img src="docs/assets/manga-read.png" alt="In-browser manga reader" width="900" />
   &nbsp;
-  <img src="docs/assets/manga-profile.png" alt="Public profile with stats and badges" width="48%" />
+  <img src="docs/assets/manga-profile.png" alt="Public profile with stats and badges" width="900" />
 </p>
 <p align="center"><sub>Reader · Profile with stats, badges, and favorites</sub></p>
 
@@ -67,8 +68,6 @@ A short demo exploring the app.
 HydraManga is a full-stack manga platform built for readers who want more than a catalog. Browse a growing library of manga, manhwa, and manhua, pick up exactly where you left off, and take part in a community that reviews, discusses, and ranks what they love.
 
 It is a passion project: free accounts, no ads, and no paid gates. Metadata is aggregated from multiple sources; chapters are ingested, transcoded, and served from object storage through a custom pipeline.
-
-The live site is **[hydramanga.com](https://hydramanga.com)**.
 
 ---
 
@@ -120,7 +119,8 @@ The live site is **[hydramanga.com](https://hydramanga.com)**.
 
 ## Architecture
 
-- **Web** — Next.js App Router. Pages stay on Next; `/api/*` is rewritten to Express.
+- **Proxy** — Caddy terminates TLS and routes `/api/*`, `/auth/*` and `/socket.io/*` to Express, everything else to Next.
+- **Web** — Next.js App Router (in local dev, Next rewrites `/api/*` to Express itself).
 - **API** — Express 5 with Better Auth, REST, and Socket.IO (`/progress`, `/chat`).
 - **Worker** — BullMQ jobs for catalog scans, chapter ingest, and storage cleanup.
 - **Data** — PostgreSQL (Drizzle ORM) and Redis.
@@ -146,17 +146,18 @@ Monorepo layout:
 ```
 ├── client/     Next.js app (port 3000)
 ├── server/     Express API + worker (port 4000)
-├── monitoring/ Prometheus, Loki, Alloy
-└── docs/       README media (screenshots, demo)
+├── deploy/     Caddyfile, gluetun configs
+├── monitoring/ Optional Prometheus, Loki, Alloy, Grafana stack
+└── docs/       Deployment guide, README media
 ```
+
+To run your own instance, see the **[deployment guide](docs/DEPLOYMENT.md)**.
 
 ---
 
 ## Community & policies
 
 HydraManga is built to stay free of ads and paid features. Readers are expected to follow the [community guidelines](https://hydramanga.com/community-guidelines). Copyright notices can be submitted through [Contact & DMCA](https://hydramanga.com/contact). Privacy details live in the [privacy policy](https://hydramanga.com/privacy).
-
-Questions, feedback, and release chat: [Discord](https://discord.gg/A27sQQTWWe).
 
 ---
 

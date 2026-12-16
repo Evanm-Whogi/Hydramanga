@@ -2,7 +2,7 @@
  * Filesystem helpers for archive ingestion: detect/extract container formats,
  * walk for image pages, natural-sort, and the out-of-process JXL→PNG fallback.
  *
- * Extraction uses CLI tools baked into the worker image (Dockerfile.worker):
+ * Extraction uses CLI tools baked into the server image (server/Dockerfile):
  *   - `unar`  : universal extractor (zip/cbz, rar/cbr incl. RAR5, 7z)
  *   - `djxl`  : JPEG-XL decode (sharp/libvips can't decode JXL)
  */

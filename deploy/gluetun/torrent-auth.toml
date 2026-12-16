@@ -1,0 +1,6 @@
+# gluetun control-server access for the torrent VPN. Only reachable on the internal
+# Docker network. The worker's VPN guard reads the public IP before every torrent.
+[[roles]]
+name = "worker"
+routes = ["GET /v1/publicip/ip", "GET /v1/vpn/status", "GET /v1/openvpn/status"]
+auth = "none"

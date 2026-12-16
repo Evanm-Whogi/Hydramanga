@@ -1,0 +1,32 @@
+# Reverse proxy for HydraManga. Caddy gets and renews TLS certificates automatically
+# for {$DOMAIN} (ports 80 and 443 must reach this host and DNS must point at it).
+# Set DOMAIN=localhost in .env to test locally with a self-signed certificate.
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Socket.IO (chat, import progress) and Better Auth OAuth callbacks go straight to the API.
+	handle /socket.io/* {
+		reverse_proxy server:4000
+	}
+	handle /auth/* {
+		reverse_proxy server:4000
+	}
+
+	# REST API: /api/foo -> server:4000/foo (same mapping as the Next.js dev rewrite).
+	handle_path /api/* {
+		# Prometheus metrics stay internal (scraped over the Docker network).
+		respond /metrics* 404
+		reverse_proxy server:4000
+	}
+
+	# Everything else is the Next.js app.
+	handle {
+		reverse_proxy web:3000
+	}
+}
+
+# Redirect www to the apex domain (needs a DNS record for www.{$DOMAIN}; harmless otherwise).
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}

@@ -510,6 +510,17 @@ function parseEnvJsonMap(key: string): Record<string, string> {
 }
 
 /**
+ * True when a docker compose profile is active. docker-compose.yml passes COMPOSE_PROFILES
+ * into the containers, so enabling e.g. the `torrent` profile also enables the feature.
+ * Outside Docker (variable unset) returns `fallback`.
+ */
+function composeProfileActive(profiles: string[], fallback: boolean): boolean {
+    if (process.env.COMPOSE_PROFILES === undefined) return fallback;
+    const active = parseEnvStringList('COMPOSE_PROFILES');
+    return profiles.some((p) => active.includes(p));
+}
+
+/**
  * Application Configuration Service
  *
  * Usage:
@@ -727,7 +738,7 @@ export class AppConfigService {
                     language: 'en'
                 },
                 proxy: {
-                    enabled: parseEnvBoolean('SCRAPER_PROXY_ENABLED', false),
+                    enabled: parseEnvBoolean('SCRAPER_PROXY_ENABLED', composeProfileActive(['scraper-vpn'], false)),
                     url: parseEnvString('SCRAPER_PROXY_URL'),
                     // JSON map of scraperId → proxy URL, e.g. {"weebcentral":"http://gluetun-scraper:8888"}
                     perScraper: parseEnvJsonMap('SCRAPER_PROXY_PER_SCRAPER'),
@@ -751,7 +762,7 @@ export class AppConfigService {
             // Object Storage Configuration (S3-compatible / Garage)
             // Shared credentials/endpoint; one bucket per media type.
             storage: {
-                endpoint: parseEnvString('S3_ENDPOINT_URL', 'http://s3.chit.sh:3900'),
+                endpoint: parseEnvString('S3_ENDPOINT_URL'),
                 region: parseEnvString('S3_REGION', 'garage'),
                 accessKeyId: parseEnvString('S3_ACCESS_KEY_ID', ''),
                 secretAccessKey: parseEnvString('S3_SECRET_ACCESS_KEY', ''),
@@ -760,21 +771,21 @@ export class AppConfigService {
                 maxSockets: parseEnvNumber('S3_MAX_SOCKETS', 80),
                 manga: {
                     bucket: parseEnvString('S3_BUCKET_NAME', 'manga'),
-                    publicBaseUrl: parseEnvString('S3_PUBLIC_BASE_URL', 'https://manga.garage.chit.sh'),
+                    publicBaseUrl: parseEnvString('S3_PUBLIC_BASE_URL'),
                 },
                 profilePictures: {
                     bucket: parseEnvString('S3_PROFILE_BUCKET_NAME', 'profile-pictures'),
-                    publicBaseUrl: parseEnvString('S3_PROFILE_PUBLIC_BASE_URL', 'https://profile-pictures.garage.chit.sh'),
+                    publicBaseUrl: parseEnvString('S3_PROFILE_PUBLIC_BASE_URL'),
                 },
                 stickers: {
                     bucket: parseEnvString('S3_STICKER_BUCKET_NAME', 'stickers'),
-                    publicBaseUrl: parseEnvString('S3_STICKER_PUBLIC_BASE_URL', 'https://stickers.garage.chit.sh'),
+                    publicBaseUrl: parseEnvString('S3_STICKER_PUBLIC_BASE_URL'),
                 },
             },
 
             // Archive Ingestion (Torrent) Configuration
             archive: {
-                enabled: parseEnvBoolean('ARCHIVE_INGEST_ENABLED', false),
+                enabled: parseEnvBoolean('ARCHIVE_INGEST_ENABLED', composeProfileActive(['torrent', 'torrent-vpn'], false)),
                 prowlarr: {
                     url: parseEnvString('PROWLARR_URL', 'http://prowlarr:9696'),
                     apiKey: parseEnvString('PROWLARR_API_KEY', ''),
@@ -782,15 +793,15 @@ export class AppConfigService {
                     timeout: parseEnvNumber('PROWLARR_TIMEOUT', 30000),
                 },
                 qbittorrent: {
-                    url: parseEnvString('QBITTORRENT_URL', 'http://gluetun:8080'),
+                    url: parseEnvString('QBITTORRENT_URL', 'http://qbittorrent:8080'),
                     username: parseEnvString('QBITTORRENT_USERNAME', 'admin'),
                     password: parseEnvString('QBITTORRENT_PASSWORD', ''),
                     category: parseEnvString('QBITTORRENT_CATEGORY', 'manga-archive'),
                     timeout: parseEnvNumber('QBITTORRENT_TIMEOUT', 30000),
                 },
                 vpn: {
-                    // Default ON unless explicitly in production (DMCA-ignored host needs no VPN).
-                    required: parseEnvBoolean('ARCHIVE_VPN_REQUIRED', env !== 'production'),
+                    // Docker: on with the torrent-vpn profile. Outside Docker: on unless production.
+                    required: parseEnvBoolean('ARCHIVE_VPN_REQUIRED', composeProfileActive(['torrent-vpn'], env !== 'production')),
                     gluetunControlUrl: parseEnvString('GLUETUN_CONTROL_URL', 'http://gluetun:8000'),
                     expectedProvider: parseEnvString('ARCHIVE_VPN_PROVIDER', 'mullvad'),
                     timeout: parseEnvNumber('GLUETUN_CONTROL_TIMEOUT', 10000),
